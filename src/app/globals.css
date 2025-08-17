@@ -89,10 +89,143 @@ body {
 /* 반응형 디자인 */
 @media (max-width: 768px) {
   .ant-layout-content {
-    padding: 24px !important;
+    padding: 16px !important;
   }
   
   .ant-card {
     margin-bottom: 16px;
+    border-radius: 16px;
+  }
+
+  .ant-layout-header {
+    padding: 0 16px !important;
+    height: 56px !important;
+  }
+
+  .ant-typography h1 {
+    font-size: 24px !important;
+  }
+
+  .ant-typography h2 {
+    font-size: 20px !important;
+  }
+
+  .ant-typography h3 {
+    font-size: 18px !important;
+  }
+
+  .ant-typography h4 {
+    font-size: 16px !important;
+  }
+
+  .ant-typography h5 {
+    font-size: 14px !important;
+  }
+
+  /* 모바일에서 버튼 크기 조정 */
+  .ant-btn {
+    height: 44px !important;
+    font-size: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  /* 모바일에서 입력 필드 크기 조정 */
+  .ant-input, .ant-input-textarea {
+    height: 44px !important;
+    font-size: 16px !important;
+    border-radius: 12px !important;
+  }
+
+  /* 모바일에서 태그 크기 조정 */
+  .ant-tag {
+    font-size: 12px !important;
+    padding: 4px 12px !important;
+    border-radius: 16px !important;
+  }
+
+  /* 모바일에서 카드 간격 조정 */
+  .ant-list-item {
+    margin-bottom: 16px !important;
+  }
+
+  /* 모바일에서 사이드바 메뉴 최적화 */
+  .mobile-menu .ant-menu-item {
+    height: 56px !important;
+    line-height: 56px !important;
+    font-size: 16px !important;
+    padding: 0 24px !important;
+  }
+
+  .mobile-menu .ant-menu-item-icon {
+    font-size: 20px !important;
+    margin-right: 16px !important;
+  }
+
+  /* 모바일에서 헤더 제목 최적화 */
+  .ant-layout-header .ant-typography {
+    font-size: 18px !important;
+    line-height: 56px !important;
+  }
+
+  /* 모바일에서 푸터 최적화 */
+  .ant-layout-footer {
+    padding: 16px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* 터치 친화적인 스타일 */
+@media (hover: none) and (pointer: coarse) {
+  .ant-card {
+    cursor: pointer;
+  }
+
+  .ant-btn {
+    min-height: 44px;
+  }
+
+  .ant-menu-item {
+    min-height: 44px;
+  }
+}
+
+/* 작은 화면에서의 추가 최적화 */
+@media (max-width: 480px) {
+  .ant-layout-content {
+    padding: 12px !important;
+  }
+
+  .ant-card {
+    margin-bottom: 12px !important;
+  }
+
+  .ant-typography h1 {
+    font-size: 20px !important;
+  }
+
+  .ant-typography h2 {
+    font-size: 18px !important;
+  }
+
+  .ant-typography h3 {
+    font-size: 16px !important;
+  }
+}
+
+/* 세로 모드에서의 최적화 */
+@media (orientation: portrait) and (max-width: 768px) {
+  .ant-list-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 가로 모드에서의 최적화 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ant-layout-header {
+    height: 48px !important;
+  }
+
+  .ant-layout-content {
+    padding: 12px !important;
   }
 }

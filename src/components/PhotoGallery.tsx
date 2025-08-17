@@ -18,12 +18,15 @@ const { Dragger } = Upload;
 
 interface PhotoItem {
   id: string;
+  dogId: string;
   url: string;
   name: string;
   description?: string;
   date: string;
   tags: string[];
   isFavorite: boolean;
+  source: 'manual' | 'kakao' | 'auto';
+  createdAt: Date;
   diaryEntryId?: string;
 }
 
@@ -99,10 +102,15 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
 
   const handleEditSave = () => {
     if (selectedPhoto) {
-      onPhotoEdit({
+      const updatedPhoto: PhotoItem = {
         ...selectedPhoto,
-        ...editForm
-      });
+        ...editForm,
+        // 필수 속성들이 누락되지 않도록 보장
+        dogId: selectedPhoto.dogId,
+        source: selectedPhoto.source,
+        createdAt: selectedPhoto.createdAt
+      };
+      onPhotoEdit(updatedPhoto);
       setIsEditModalVisible(false);
       message.success('사진 정보가 수정되었습니다.');
     }
