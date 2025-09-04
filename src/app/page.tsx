@@ -354,6 +354,7 @@ export default function DogDiaryHome() {
             onPhotoDelete={handlePhotoDelete}
             onPhotoFavorite={handlePhotoFavorite}
             onPhotoEdit={handlePhotoEdit}
+            selectedDogId={selectedDogId}
           />
         );
       case 'favorites':

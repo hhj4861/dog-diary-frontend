@@ -1,31 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, Upload, Image, Button, Typography, List, Tag, Modal, message, Space, Empty } from 'antd';
+import { Card, Upload, Image, Button, Typography, List, Tag, Modal, message, Space, Empty, Checkbox, Input, DatePicker, Form } from 'antd';
 import { 
   UploadOutlined, 
   CameraOutlined, 
   DeleteOutlined, 
   EyeOutlined,
   HeartOutlined,
-  DownloadOutlined
+  DownloadOutlined,
+  CloudUploadOutlined
 } from '@ant-design/icons';
 import type { UploadFile, UploadProps } from 'antd';
 import dayjs from 'dayjs';
+import { PhotoItem, ImageUploadRequest, ImageItem, ImageUploadResponse } from '../types/dog';
 
 const { Title, Text } = Typography;
 const { Dragger } = Upload;
-
-interface PhotoItem {
-  id: string;
-  url: string;
-  name: string;
-  description?: string;
-  date: string;
-  tags: string[];
-  isFavorite: boolean;
-  diaryEntryId?: string;
-}
+const { TextArea } = Input;
 
 interface PhotoGalleryProps {
   photos: PhotoItem[];
@@ -33,6 +25,7 @@ interface PhotoGalleryProps {
   onPhotoDelete: (id: string) => void;
   onPhotoFavorite: (id: string) => void;
   onPhotoEdit: (photo: PhotoItem) => void;
+  selectedDogId: string;
 }
 
 const PhotoGallery: React.FC<PhotoGalleryProps> = ({
@@ -40,7 +33,8 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
   onPhotoUpload,
   onPhotoDelete,
   onPhotoFavorite,
-  onPhotoEdit
+  onPhotoEdit,
+  selectedDogId
 }) => {
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
@@ -48,6 +42,12 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
   const [selectedPhoto, setSelectedPhoto] = useState<PhotoItem | null>(null);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [editForm, setEditForm] = useState<Partial<PhotoItem>>({});
+  
+  // Google Drive 업로드 관련 상태
+  const [selectedPhotos, setSelectedPhotos] = useState<Set<string>>(new Set());
+  const [isUploadModalVisible, setIsUploadModalVisible] = useState(false);
+  const [uploadForm] = Form.useForm();
+  const [uploading, setUploading] = useState(false);
 
   const handlePreview = async (file: UploadFile) => {
     if (!file.url && !file.preview) {
@@ -118,6 +118,79 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
     message.success('다운로드가 시작되었습니다.');
   };
 
+  // 사진 선택/해제 처리
+  const handlePhotoSelect = (photoId: string, checked: boolean) => {
+    const newSelected = new Set(selectedPhotos);
+    if (checked) {
+      newSelected.add(photoId);
+    } else {
+      newSelected.delete(photoId);
+    }
+    setSelectedPhotos(newSelected);
+  };
+
+  // Google Drive 업로드 처리
+  const handleGoogleDriveUpload = async () => {
+    if (selectedPhotos.size === 0) {
+      message.error('업로드할 사진을 선택해주세요.');
+      return;
+    }
+
+    try {
+      setUploading(true);
+      
+      // 선택된 사진들의 정보 수집
+      const selectedPhotoItems = photos.filter(photo => selectedPhotos.has(photo.id));
+      const files = selectedPhotoItems.map(photo => {
+        // URL을 File 객체로 변환 (실제 구현에서는 원본 파일이 필요)
+        return new File([photo.url], photo.name, { type: 'image/jpeg' });
+      });
+
+      const formData = new FormData();
+      formData.append('dogId', selectedDogId);
+      formData.append('analyze', 'true');
+      
+      // 파일들 추가
+      files.forEach(file => {
+        formData.append('files', file);
+      });
+
+      // 이미지 정보들 추가
+      const items: ImageItem[] = selectedPhotoItems.map(photo => ({
+        clientFilename: photo.name,
+        caption: photo.description || '',
+        tags: photo.tags,
+        takenAt: photo.date
+      }));
+      
+      formData.append('items', JSON.stringify(items));
+
+      const response = await fetch('http://localhost:8085/api/v1/google/drive/upload-images', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (response.ok) {
+        const result: ImageUploadResponse = await response.json();
+        if (result.success) {
+          message.success('사진이 Google Drive에 성공적으로 업로드되었습니다!');
+          setIsUploadModalVisible(false);
+          setSelectedPhotos(new Set());
+          uploadForm.resetFields();
+        } else {
+          throw new Error(result.error || '업로드에 실패했습니다.');
+        }
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('Google Drive upload error:', error);
+      message.error('Google Drive 업로드 중 오류가 발생했습니다.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const renderPhotoCard = (photo: PhotoItem) => (
     <Card
       hoverable
@@ -130,6 +203,18 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
             preview={false}
             onClick={() => handlePhotoClick(photo)}
           />
+          <div style={{
+            position: 'absolute',
+            top: '8px',
+            left: '8px',
+            zIndex: 1
+          }}>
+            <Checkbox
+              checked={selectedPhotos.has(photo.id)}
+              onChange={(e) => handlePhotoSelect(photo.id, e.target.checked)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
           <div style={{
             position: 'absolute',
             top: '8px',
@@ -220,15 +305,32 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
           <Text type="secondary">우리 강아지의 소중한 순간들을 사진으로 기록하세요</Text>
         </div>
         
-        <Dragger {...uploadProps} style={{ marginTop: '20px' }}>
-          <p className="ant-upload-drag-icon">
-            <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
-          </p>
-          <p className="ant-upload-text">클릭하거나 파일을 여기로 드래그하여 업로드하세요</p>
-          <p className="ant-upload-hint">
-            PNG, JPG, GIF 파일을 지원합니다. 최대 10MB까지 업로드 가능합니다.
-          </p>
-        </Dragger>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '20px' }}>
+          <Dragger {...uploadProps} style={{ flex: 1, maxWidth: '400px' }}>
+            <p className="ant-upload-drag-icon">
+              <UploadOutlined style={{ fontSize: '48px', color: '#1890ff' }} />
+            </p>
+            <p className="ant-upload-text">클릭하거나 파일을 여기로 드래그하여 업로드하세요</p>
+            <p className="ant-upload-hint">
+              PNG, JPG, GIF 파일을 지원합니다. 최대 10MB까지 업로드 가능합니다.
+            </p>
+          </Dragger>
+          
+          <Button
+            type="primary"
+            icon={<CloudUploadOutlined />}
+            size="large"
+            onClick={() => setIsUploadModalVisible(true)}
+            disabled={selectedPhotos.size === 0}
+            style={{ height: '120px', width: '120px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <div>Google Drive</div>
+            <div>업로드</div>
+            <div style={{ fontSize: '12px', marginTop: '4px' }}>
+              {selectedPhotos.size}장 선택됨
+            </div>
+          </Button>
+        </div>
       </Card>
 
       {photos.length > 0 ? (
@@ -248,6 +350,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
         />
       )}
 
+      {/* 사진 편집 모달 */}
       <Modal
         title="사진 상세보기"
         open={isEditModalVisible}
@@ -325,6 +428,58 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Google Drive 업로드 모달 */}
+      <Modal
+        title="Google Drive 업로드"
+        open={isUploadModalVisible}
+        onOk={handleGoogleDriveUpload}
+        onCancel={() => setIsUploadModalVisible(false)}
+        okText="업로드"
+        cancelText="취소"
+        width={600}
+        confirmLoading={uploading}
+      >
+        <div>
+          <Text>선택된 사진 {selectedPhotos.size}장을 Google Drive에 업로드합니다.</Text>
+          
+          <div style={{ marginTop: '16px' }}>
+            <Text strong>선택된 사진들:</Text>
+            <div style={{ marginTop: '8px', maxHeight: '200px', overflowY: 'auto' }}>
+              {photos.filter(photo => selectedPhotos.has(photo.id)).map(photo => (
+                <div key={photo.id} style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '8px', 
+                  padding: '4px 0',
+                  borderBottom: '1px solid #f0f0f0'
+                }}>
+                  <Image
+                    width={40}
+                    height={40}
+                    src={photo.url}
+                    alt={photo.name}
+                    style={{ borderRadius: '4px', objectFit: 'cover' }}
+                  />
+                  <div>
+                    <Text strong>{photo.name}</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '12px' }}>
+                      {photo.description || '설명 없음'}
+                    </Text>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div style={{ marginTop: '16px' }}>
+            <Text type="secondary">
+              업로드 후 AI 분석을 통해 자동으로 일기가 생성될 수 있습니다.
+            </Text>
+          </div>
+        </div>
       </Modal>
 
       <Modal

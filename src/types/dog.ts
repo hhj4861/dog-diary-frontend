@@ -59,4 +59,26 @@ export interface MCPResponse {
     activities: string[];
   };
   error?: string;
+}
+
+// Google Drive 업로드 관련 타입
+export interface ImageUploadRequest {
+  dogId: string;
+  analyze: boolean;
+  files: File[];
+  items: ImageItem[];
+}
+
+export interface ImageItem {
+  clientFilename: string;
+  caption: string;
+  tags: string[];
+  takenAt: string; // ISO 8601 형식
+}
+
+export interface ImageUploadResponse {
+  success: boolean;
+  message: string;
+  uploadedImages?: string[];
+  error?: string;
 } 
